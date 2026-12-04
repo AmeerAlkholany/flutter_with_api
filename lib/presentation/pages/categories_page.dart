@@ -31,6 +31,12 @@ class CategoriesPage extends StatelessWidget {
           ],
         ),
         actions: <Widget>[
+          // السحب للتحديث لا يعمل بالفأرة على سطح المكتب، لذا نوفّر زراً.
+          IconButton(
+            onPressed: controller.fetchCategories,
+            icon: const Icon(Icons.refresh),
+            tooltip: 'تحديث',
+          ),
           Obx(() {
             if (!controller.isSubmitting.value) {
               return const SizedBox.shrink();
