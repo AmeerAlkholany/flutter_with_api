@@ -68,5 +68,9 @@ flutter test        # اختبارات ApiErrorHandler والنماذج
   `AndroidManifest.xml` وإضافة `NSAllowsArbitraryLoads` في `Info.plist`.
   عند الانتقال إلى HTTPS يُفضّل إزالة الإعدادين.
 - واجهة التطبيق عربية بالكامل، والاتجاه RTL مضبوط من `main.dart`.
+- تستخدم الواجهات `package:flutter/material.dart` لأن `GetMaterialApp` في
+  GetX 4 مبنية على مكتبة Material القديمة. الحزمة مهجورة في Flutter 3.47+
+  (مع إيقاف `deprecated_member_use` في `analysis_options.yaml`)، وسيُعاد
+  الترحيل إلى `material_ui` عند الانتقال إلى GetX 5.
 - الصفحات مسؤولة عن الواجهة فقط، وكل نداءات الشبكة تمر عبر طبقة
   `repositories` ثم `controllers`.

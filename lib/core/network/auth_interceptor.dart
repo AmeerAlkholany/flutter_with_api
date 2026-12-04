@@ -8,17 +8,16 @@ import '../storage/token_storage_service.dart';
 /// يحقن توكن الوصول في كل طلب، ويعالج انتهاء الصلاحية (401)
 /// بمسح البيانات والتوجيه إلى صفحة تسجيل الدخول.
 class AuthInterceptor extends Interceptor {
-  AuthInterceptor({required TokenStorageService tokenStorage})
-      : _tokenStorage = tokenStorage;
+  AuthInterceptor({required this.tokenStorage});
 
-  final TokenStorageService _tokenStorage;
+  final TokenStorageService tokenStorage;
 
   /// يمنع تكرار المعالجة عند وصول عدة استجابات 401 في وقت واحد.
   bool _isHandlingUnauthorized = false;
 
   @override
   void onRequest(RequestOptions options, RequestInterceptorHandler handler) {
-    final token = _tokenStorage.accessToken;
+    final token = tokenStorage.accessToken;
     if (token != null) {
       options.headers['Authorization'] = 'Bearer $token';
     }
@@ -53,7 +52,7 @@ class AuthInterceptor extends Interceptor {
     }
     _isHandlingUnauthorized = true;
     try {
-      await _tokenStorage.clearAll();
+      await tokenStorage.clearAll();
       final currentRoute = Get.currentRoute;
       final canNavigate =
           Get.key.currentState != null &&

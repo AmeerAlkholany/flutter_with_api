@@ -17,6 +17,11 @@ analyzer:
     - windows/**
     - macos/**
     - linux/**
+  errors:
+    # GetX 4 مبنية على مكتبة Material القديمة، وواجهات التطبيق تتبعها
+    # حتى تتوافق مع GetMaterialApp. الحزمة مهجورة في Flutter 3.47+
+    # وسيُعاد الترحيل إلى material_ui مع GetX 5.
+    deprecated_member_use: ignore
 
 linter:
   # The lint rules applied to this project can be customized in the

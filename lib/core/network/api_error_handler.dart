@@ -20,6 +20,7 @@ class ApiErrorHandler {
       case DioExceptionType.connectionTimeout:
       case DioExceptionType.sendTimeout:
       case DioExceptionType.receiveTimeout:
+      case DioExceptionType.transformTimeout:
         return 'انتهت مهلة الاتصال بالخادم، تحقق من الشبكة وحاول مرة أخرى.';
       case DioExceptionType.connectionError:
         return 'تعذّر الاتصال بالخادم، تأكد من اتصالك بالإنترنت.';
