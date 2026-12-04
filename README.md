@@ -1,17 +1,72 @@
 # api_flutter
 
-A new Flutter project.
+تطبيق Flutter متصل بـ API حيّة، مبني بمعمارية نظيفة (Clean Architecture)
+وباستخدام **Dio** (مع Interceptors) و **GetStorage** و **GetX**.
 
-## Getting Started
+## الميزات
 
-This project is a starting point for a Flutter application.
+- **المصادقة:** تسجيل حساب جديد `/api/auth/register`، تسجيل الدخول
+  `/api/auth/login`، وحفظ التوكن وبيانات المستخدم في GetStorage.
+- **التوجيه المحمي:** `AuthGuardMiddleware` يحمي صفحة الأقسام، ويحقّق الدخول
+  التلقائي (Auto-Login) عند وجود توكن صالح، وإلا يوجّه إلى `/login`.
+- **CRUD كامل للأقسام:** عرض القائمة (GET)، إضافة قسم (POST)، تعديل (PUT)،
+  وحذف (DELETE) عبر `/api/Categories`.
+- **واجهة تفاعلية بـ Obx:** تغطي حالات التحميل والخطأ والفراغ والبيانات،
+  مع Pull-to-Refresh يعمل في جميع الحالات.
+- **معالجة أخطاء مركزية:** `ApiErrorHandler` يفكّك `DioException` وصيغة
+  ProblemDetails القياسية في ASP.NET Core (`title`, `detail`, `errors`)
+  والصيغة المخصصة (`message`, `errors`) إلى رسائل عربية واضحة.
 
-A few resources to get you started if this is your first Flutter project:
+## هيكل المشروع
 
-- [Learn Flutter](https://docs.flutter.dev/get-started/learn-flutter)
-- [Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Flutter learning resources](https://docs.flutter.dev/reference/learning-resources)
+```
+lib/
+├── core/
+│   ├── constants/api_constants.dart        عناوين الـ API والمهلات
+│   ├── errors/api_exception.dart           استثناء يحمل رسالة جاهزة للعرض
+│   ├── network/
+│   │   ├── dio_client.dart                 إعدادات Dio والـ Interceptors
+│   │   ├── auth_interceptor.dart           حقن التوكن ومعالجة 401
+│   │   └── api_error_handler.dart          تحويل الأخطاء إلى رسائل
+│   └── storage/token_storage_service.dart  GetStorage: التوكن وبيانات المستخدم
+├── data/
+│   ├── models/                             AuthResponseModel, CategoryModel
+│   └── repositories/                       AuthRepository, CategoryRepository
+├── presentation/
+│   ├── controllers/                        AuthController, CategoryController
+│   ├── bindings/                           AuthBinding, CategoryBinding
+│   ├── middleware/auth_guard_middleware.dart
+│   ├── pages/                              login, register, categories
+│   └── widgets/                            AuthScaffold, CategoryFormDialog
+├── routes/                                 app_routes.dart, app_pages.dart
+└── main.dart                               تهيئة GetStorage و Dio والخدمات
+```
 
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+## التشغيل
+
+```bash
+flutter pub get
+flutter run
+```
+
+لتغيير عنوان الخادم عدّل `baseUrl` في
+`lib/core/constants/api_constants.dart`.
+
+## التحقق
+
+```bash
+flutter analyze     # يجب أن ينتهي بدون أخطاء
+flutter test        # اختبارات ApiErrorHandler والنماذج
+```
+
+نفس الأمرين يعملان تلقائياً عبر GitHub Actions
+(`.github/workflows/flutter.yml`) عند كل دفعة إلى `main`.
+
+## ملاحظات
+
+- عنوان الخادم يستخدم **HTTP**، لذلك تم تمكين `usesCleartextTraffic` في
+  `AndroidManifest.xml` وإضافة `NSAllowsArbitraryLoads` في `Info.plist`.
+  عند الانتقال إلى HTTPS يُفضّل إزالة الإعدادين.
+- واجهة التطبيق عربية بالكامل، والاتجاه RTL مضبوط من `main.dart`.
+- الصفحات مسؤولة عن الواجهة فقط، وكل نداءات الشبكة تمر عبر طبقة
+  `repositories` ثم `controllers`.
