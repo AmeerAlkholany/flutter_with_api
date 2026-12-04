@@ -5,13 +5,15 @@ import 'package:get_storage/get_storage.dart';
 ///
 /// يجب استدعاء `await GetStorage.init()` في `main` قبل استخدام هذه الخدمة.
 class TokenStorageService extends GetxService {
+  TokenStorageService({GetStorage? box}) : _box = box ?? GetStorage();
+
   static const String _accessTokenKey = 'accessToken';
   static const String _refreshTokenKey = 'refreshToken';
   static const String _userEmailKey = 'userEmail';
   static const String _userFullNameKey = 'userFullName';
   static const String _tokenExpirationKey = 'tokenExpiration';
 
-  final GetStorage _box = GetStorage();
+  final GetStorage _box;
 
   String? get accessToken => _read(_accessTokenKey);
 

@@ -4,7 +4,7 @@ class ApiConstants {
 
   /// عنوان الخادم. استبدله بعنوان الـ API الخاص بك عند الحاجة،
   /// مثل: 'http://flutter-api-link.runasp.net'.
-  static const String baseUrl = 'http://testapi13.runasp.net';
+  static const String baseUrl = 'http://flutter-api-link.runasp.net';
 
   static const String register = '/api/auth/register';
   static const String login = '/api/auth/login';

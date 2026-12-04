@@ -1,4 +1,4 @@
-import 'package:material_ui/material_ui.dart';
+import 'package:flutter/material.dart';
 
 /// هيكل موحّد لصفحتي تسجيل الدخول وإنشاء الحساب.
 class AuthScaffold extends StatelessWidget {

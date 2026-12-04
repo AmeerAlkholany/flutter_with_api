@@ -20,6 +20,7 @@ class ApiErrorHandler {
       case DioExceptionType.connectionTimeout:
       case DioExceptionType.sendTimeout:
       case DioExceptionType.receiveTimeout:
+      case DioExceptionType.transformTimeout:
         return 'انتهت مهلة الاتصال بالخادم، تحقق من الشبكة وحاول مرة أخرى.';
       case DioExceptionType.connectionError:
         return 'تعذّر الاتصال بالخادم، تأكد من اتصالك بالإنترنت.';
@@ -62,6 +63,15 @@ class ApiErrorHandler {
   /// يستخرج أول رسالة مفهومة من جسم الاستجابة.
   static String? _extractMessage(Map<dynamic, dynamic> data) {
     final errors = data['errors'];
+    if (errors is List && errors.isNotEmpty) {
+      final messages = errors
+          .map((item) => item.toString().trim())
+          .where((item) => item.isNotEmpty)
+          .toList();
+      if (messages.isNotEmpty) {
+        return messages.join('\n');
+      }
+    }
     if (errors is Map && errors.isNotEmpty) {
       final messages = <String>[];
       for (final value in errors.values) {
