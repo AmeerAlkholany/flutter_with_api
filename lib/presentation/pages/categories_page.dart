@@ -1,0 +1,376 @@
+import 'package:get/get.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../data/models/category_model.dart';
+import '../controllers/auth_controller.dart';
+import '../controllers/category_controller.dart';
+import '../widgets/category_form_dialog.dart';
+
+class CategoriesPage extends StatelessWidget {
+  const CategoriesPage({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final controller = Get.find<CategoryController>();
+    final email = Get.find<AuthController>().userEmail;
+
+    return Scaffold(
+      appBar: AppBar(
+        title: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            const Text('الأقسام'),
+            if (email.isNotEmpty)
+              Text(
+                email,
+                style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    ),
+              ),
+          ],
+        ),
+        actions: <Widget>[
+          Obx(() {
+            if (!controller.isSubmitting.value) {
+              return const SizedBox.shrink();
+            }
+            return const Padding(
+              padding: EdgeInsets.symmetric(horizontal: 12),
+              child: Center(
+                child: SizedBox(
+                  width: 20,
+                  height: 20,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                ),
+              ),
+            );
+          }),
+          IconButton(
+            onPressed: _confirmLogout,
+            icon: const Icon(Icons.logout),
+            tooltip: 'تسجيل الخروج',
+          ),
+        ],
+      ),
+      body: RefreshIndicator(
+        onRefresh: () => controller.fetchCategories(showLoader: false),
+        child: Obx(() {
+          final isLoading = controller.isLoading.value;
+          final error = controller.errorMessage.value;
+          final items = controller.categories;
+
+          if (isLoading && items.isEmpty) {
+            return const _ScrollableCenter(
+              child: Padding(
+                padding: EdgeInsets.all(32),
+                child: CircularProgressIndicator(),
+              ),
+            );
+          }
+
+          if (error != null && items.isEmpty) {
+            return _ScrollableCenter(
+              child: _ErrorState(
+                message: error,
+                onRetry: controller.fetchCategories,
+              ),
+            );
+          }
+
+          if (items.isEmpty) {
+            return _ScrollableCenter(child: _EmptyState(onAdd: _openCreate));
+          }
+
+          return ListView.separated(
+            physics: const AlwaysScrollableScrollPhysics(),
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 96),
+            itemCount: items.length,
+            separatorBuilder: (BuildContext context, int index) =>
+                const SizedBox(height: 12),
+            itemBuilder: (BuildContext context, int index) {
+              final category = items[index];
+              return _CategoryTile(
+                category: category,
+                onEdit: () => _openEdit(category),
+                onDelete: () => _confirmDelete(category),
+              );
+            },
+          );
+        }),
+      ),
+      floatingActionButton: FloatingActionButton.extended(
+        onPressed: _openCreate,
+        icon: const Icon(Icons.add),
+        label: const Text('قسم جديد'),
+      ),
+    );
+  }
+
+  Future<void> _openCreate() async {
+    await _openForm(null);
+  }
+
+  Future<void> _openEdit(CategoryModel category) async {
+    await _openForm(category);
+  }
+
+  Future<void> _openForm(CategoryModel? category) async {
+    final controller = Get.find<CategoryController>();
+    final result = await Get.dialog<CategoryFormResult>(
+      CategoryFormDialog(category: category),
+    );
+
+    if (result == null) {
+      return;
+    }
+
+    final success = category == null
+        ? await controller.addCategory(
+            name: result.name,
+            description: result.description,
+          )
+        : await controller.editCategory(
+            id: category.id,
+            name: result.name,
+            description: result.description,
+          );
+
+    if (!success) {
+      return;
+    }
+
+    Get.snackbar(
+      category == null ? 'تمت الإضافة' : 'تم التعديل',
+      'تم حفظ القسم "${result.name}".',
+      snackPosition: SnackPosition.BOTTOM,
+      duration: const Duration(seconds: 3),
+    );
+  }
+
+  Future<void> _confirmDelete(CategoryModel category) async {
+    final confirmed = await Get.dialog<bool>(
+      AlertDialog(
+        title: const Text('حذف القسم'),
+        content: Text('هل تريد حذف "${category.name}"؟'),
+        actions: <Widget>[
+          TextButton(
+            onPressed: () => Get.back<bool>(result: false),
+            child: const Text('إلغاء'),
+          ),
+          FilledButton(
+            onPressed: () => Get.back<bool>(result: true),
+            child: const Text('حذف'),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed != true) {
+      return;
+    }
+
+    final success = await Get.find<CategoryController>().removeCategory(
+      category.id,
+    );
+
+    if (success) {
+      Get.snackbar(
+        'تم الحذف',
+        'تم حذف القسم "${category.name}".',
+        snackPosition: SnackPosition.BOTTOM,
+        duration: const Duration(seconds: 3),
+      );
+    }
+  }
+
+  Future<void> _confirmLogout() async {
+    final confirmed = await Get.dialog<bool>(
+      AlertDialog(
+        title: const Text('تسجيل الخروج'),
+        content: const Text('هل تريد إنهاء الجلسة الحالية؟'),
+        actions: <Widget>[
+          TextButton(
+            onPressed: () => Get.back<bool>(result: false),
+            child: const Text('إلغاء'),
+          ),
+          FilledButton(
+            onPressed: () => Get.back<bool>(result: true),
+            child: const Text('خروج'),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed != true) {
+      return;
+    }
+
+    await Get.find<AuthController>().logout();
+  }
+}
+
+/// يوسّط المحتوى داخل مساحة قابلة للتمرير حتى يعمل السحب للتحديث
+/// في حالات التحميل والخطأ والفراغ.
+class _ScrollableCenter extends StatelessWidget {
+  const _ScrollableCenter({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (BuildContext context, BoxConstraints constraints) {
+        return SingleChildScrollView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          child: ConstrainedBox(
+            constraints: BoxConstraints(minHeight: constraints.maxHeight),
+            child: Center(child: child),
+          ),
+        );
+      },
+    );
+  }
+}
+
+class _CategoryTile extends StatelessWidget {
+  const _CategoryTile({
+    required this.category,
+    required this.onEdit,
+    required this.onDelete,
+  });
+
+  final CategoryModel category;
+  final VoidCallback onEdit;
+  final VoidCallback onDelete;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+
+    return Card(
+      elevation: 0,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(16),
+        side: BorderSide(color: colors.outlineVariant),
+      ),
+      child: ListTile(
+        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+        leading: CircleAvatar(
+          backgroundColor: colors.primaryContainer,
+          child: Text(
+            '#${category.id}',
+            style: TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.bold,
+              color: colors.onPrimaryContainer,
+            ),
+          ),
+        ),
+        title: Text(
+          category.name,
+          style: const TextStyle(fontWeight: FontWeight.w600),
+        ),
+        subtitle: category.description == null
+            ? null
+            : Text(
+                category.description!,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+              ),
+        trailing: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: <Widget>[
+            IconButton(
+              onPressed: onEdit,
+              icon: const Icon(Icons.edit_outlined),
+              tooltip: 'تعديل',
+            ),
+            IconButton(
+              onPressed: onDelete,
+              icon: const Icon(Icons.delete_outline),
+              tooltip: 'حذف',
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _EmptyState extends StatelessWidget {
+  const _EmptyState({required this.onAdd});
+
+  final VoidCallback onAdd;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+
+    return Padding(
+      padding: const EdgeInsets.all(32),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: <Widget>[
+          Icon(Icons.category_outlined, size: 64, color: colors.outline),
+          const SizedBox(height: 16),
+          Text('لا توجد أقسام بعد', style: theme.textTheme.titleMedium),
+          const SizedBox(height: 8),
+          Text(
+            'أضف أول قسم للبدء بإدارة القائمة.',
+            textAlign: TextAlign.center,
+            style: theme.textTheme.bodyMedium?.copyWith(
+              color: colors.onSurfaceVariant,
+            ),
+          ),
+          const SizedBox(height: 20),
+          FilledButton.icon(
+            onPressed: onAdd,
+            icon: const Icon(Icons.add),
+            label: const Text('إضافة قسم'),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ErrorState extends StatelessWidget {
+  const _ErrorState({required this.message, required this.onRetry});
+
+  final String message;
+  final Future<void> Function() onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+
+    return Padding(
+      padding: const EdgeInsets.all(32),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: <Widget>[
+          Icon(Icons.cloud_off_outlined, size: 64, color: colors.error),
+          const SizedBox(height: 16),
+          Text('تعذّر تحميل الأقسام', style: theme.textTheme.titleMedium),
+          const SizedBox(height: 8),
+          Text(
+            message,
+            textAlign: TextAlign.center,
+            style: theme.textTheme.bodyMedium?.copyWith(
+              color: colors.onSurfaceVariant,
+            ),
+          ),
+          const SizedBox(height: 20),
+          FilledButton.icon(
+            onPressed: () => onRetry(),
+            icon: const Icon(Icons.refresh),
+            label: const Text('إعادة المحاولة'),
+          ),
+        ],
+      ),
+    );
+  }
+}

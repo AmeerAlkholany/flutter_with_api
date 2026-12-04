@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'core/network/dio_client.dart';
 import 'core/storage/token_storage_service.dart';
 import 'data/repositories/auth_repository.dart';
+import 'data/repositories/category_repository.dart';
 import 'routes/app_pages.dart';
 
 Future<void> main() async {
@@ -16,6 +17,7 @@ Future<void> main() async {
   final tokenStorage = Get.put<TokenStorageService>(TokenStorageService());
   final dioClient = Get.put<DioClient>(DioClient(tokenStorage: tokenStorage));
   Get.put<AuthRepository>(AuthRepository(dioClient));
+  Get.put<CategoryRepository>(CategoryRepository(dioClient));
 
   runApp(const App());
 }

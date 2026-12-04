@@ -39,13 +39,11 @@ class _LoginPageState extends State<LoginPage> {
       password: _passwordController.text,
     );
 
-    if (success) {
-      Get.snackbar(
-        'تم تسجيل الدخول',
-        'مرحباً ${_authController.userEmail}',
-        snackPosition: SnackPosition.BOTTOM,
-      );
+    if (!success) {
+      return;
     }
+
+    Get.offAllNamed(Routes.categories);
   }
 
   String? _validateEmail(String? value) {
