@@ -52,6 +52,34 @@ flutter run
 لتغيير عنوان الخادم عدّل `baseUrl` في
 `lib/core/constants/api_constants.dart`.
 
+## التشغيل على Windows
+
+المتطلبات: Flutter SDK، و**Visual Studio 2022** مع حزمة
+*Desktop development with C++* (بدونها يفشل بناء سطح المكتب).
+
+```powershell
+flutter config --enable-windows-desktop
+flutter pub get
+flutter run -d windows
+```
+
+لبناء نسخة نهائية تُنقل كملف تنفيذي:
+
+```powershell
+flutter build windows --release
+```
+
+تجد الناتج في `build\windows\x64\runner\Release\`، ويكفي نسخ المجلد كاملاً
+إلى الجهاز المستهدف.
+
+ملاحظات خاصة بـ Windows:
+
+- لا يحتاج Windows أي إعداد لاتصالات **HTTP**، خلافاً لـ Android و iOS.
+- السحب للتحديث (Pull-to-Refresh) لا يعمل بالفأرة، لذلك أُضيف زر تحديث في
+  شريط عنوان صفحة الأقسام.
+- يُحفظ التخزين المحلي (GetStorage) في مجلد المستندات للمستخدم الحالي.
+- بناء Windows يعمل تلقائياً في CI عبر وظيفة `Build Windows`.
+
 ## التحقق
 
 ```bash
