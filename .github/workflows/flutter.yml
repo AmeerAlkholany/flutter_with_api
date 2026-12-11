@@ -30,8 +30,9 @@ jobs:
 
       - name: Commit lockfile updates
         # Regenerated lock files (e.g. after adding dependencies) are
-        # committed back to the branch; the GITHUB_TOKEN push does not
-        # retrigger this workflow.
+        # committed back to the branch. Only on push events: a pull_request
+        # checkout is a detached merge ref, which cannot be pushed as-is.
+        if: github.event_name == 'push'
         run: |
           if [ -n "$(git status --porcelain -- pubspec.lock)" ]; then
             git config user.name "github-actions[bot]"
@@ -56,7 +57,9 @@ jobs:
         # Formats in place. When anything was unformatted, commits the
         # formatted result back to the branch and fails with an annotation,
         # so the next run starts from formatted sources. This keeps the gate
-        # meaningful while letting the pipeline fix its own formatting.
+        # meaningful while letting the pipeline fix its own formatting. Only
+        # on push events: a pull_request checkout is a detached merge ref.
+        if: github.event_name == 'push'
         run: |
           dart format lib test
           if [ -n "$(git status --porcelain -- lib test)" ]; then
