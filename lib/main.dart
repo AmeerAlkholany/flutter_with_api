@@ -4,9 +4,17 @@ import 'package:get_storage/get_storage.dart';
 
 import 'core/network/dio_client.dart';
 import 'core/storage/token_storage_service.dart';
+import 'data/local/category_local_source.dart';
+import 'data/local/drift/app_database.dart';
+import 'data/local/drift/drift_category_local_source.dart';
+import 'data/local/hive/hive_category_local_source.dart';
 import 'data/repositories/auth_repository.dart';
 import 'data/repositories/category_repository.dart';
 import 'routes/app_pages.dart';
+
+/// التبديل بين محرّكي التخزين المحلي: تغيير هذا الثابت وحده كافٍ،
+/// فيختار true محرّك Hive وfalse محرّك Drift (SQLite).
+const bool useHiveStorage = false;
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -18,8 +26,17 @@ Future<void> main() async {
   final dioClient = Get.put<DioClient>(DioClient(tokenStorage: tokenStorage));
   Get.put<AuthRepository>(AuthRepository(dioClient));
   Get.put<CategoryRepository>(CategoryRepository(dioClient));
+  Get.put<CategoryLocalSource>(await _createLocalSource());
 
   runApp(const App());
+}
+
+/// Chooses the storage engine from [useHiveStorage] alone.
+Future<CategoryLocalSource> _createLocalSource() async {
+  if (useHiveStorage) {
+    return HiveCategoryLocalSource.open();
+  }
+  return DriftCategoryLocalSource(AppDatabase.defaults());
 }
 
 class App extends StatelessWidget {
