@@ -196,6 +196,10 @@ void main() {
       CategoryModel(id: 2, name: 'من الخادم القديم'),
       CategoryModel(id: 3, name: 'جديد'),
     ]);
+    // يدفع السجل المعلّق أولاً كأي مزامنة، لذا نجعل الدفع يفشل بخطأ شبكة
+    // ليبقى السجل معلّقاً حتى مرحلة الجلب.
+    when(() => remote.updateCategory(id: 2, name: 'معلّق', description: null))
+        .thenThrow(const ApiException('تعذّر الاتصال'));
 
     final result = await repository.sync();
 
