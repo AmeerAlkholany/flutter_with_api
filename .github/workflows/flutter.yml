@@ -10,6 +10,8 @@ jobs:
   analyze-and-test:
     name: Analyze and test
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -38,11 +40,21 @@ jobs:
         run: flutter test --reporter github
 
       - name: Check formatting
-        # Formats in place, then fails with the diff of the source files if
-        # anything changed. Generated and lock files are left out of the diff.
+        # Formats in place. When anything was unformatted, commits the
+        # formatted result back to the branch and fails with an annotation,
+        # so the next run starts from formatted sources. This keeps the gate
+        # meaningful while letting the pipeline fix its own formatting.
         run: |
           dart format lib test
-          git --no-pager diff --exit-code -- lib test
+          if [ -n "$(git status --porcelain -- lib test)" ]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add lib test
+            git commit -m "style: apply dart format"
+            git push
+            echo "::error::dart format changed files; the formatted result was committed to the branch"
+            exit 1
+          fi
 
   build-windows:
     name: Build Windows
