@@ -24,18 +24,35 @@ class CategoryRepository {
     }
   }
 
-  Future<void> createCategory({
+  /// Creates the category on the server.
+  ///
+  /// Returns the stored category when the server answers with a body, and
+  /// null when it answers without one (e.g. 204 No Content).
+  Future<CategoryModel?> createCategory({
     required String name,
     String? description,
   }) async {
     try {
-      await _client.dio.post<dynamic>(
+      final response = await _client.dio.post<dynamic>(
         ApiConstants.categories,
         data: <String, dynamic>{'name': name, 'description': description},
       );
+      return _extractObject(response.data);
     } on DioException catch (error) {
       throw ApiException(ApiErrorHandler.handle(error));
     }
+  }
+
+  /// يقرأ كائن قسم واحد من جسم الاستجابة، سواء مباشرة أو داخل `data`.
+  static CategoryModel? _extractObject(Object? data) {
+    if (data is Map) {
+      final nested = data['data'];
+      final source = nested is Map ? nested : data;
+      return CategoryModel.fromJson(
+        Map<String, dynamic>.from(source as Map<dynamic, dynamic>),
+      );
+    }
+    return null;
   }
 
   Future<void> updateCategory({
