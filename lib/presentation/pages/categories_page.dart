@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
-import '../../data/models/category_model.dart';
+import '../../data/repositories/category_offline_repository.dart';
+import '../../domain/models/category_record.dart';
 import '../controllers/auth_controller.dart';
 import '../controllers/category_controller.dart';
 import '../widgets/category_form_dialog.dart';
@@ -31,14 +32,14 @@ class CategoriesPage extends StatelessWidget {
           ],
         ),
         actions: <Widget>[
-          // السحب للتحديث لا يعمل بالفأرة على سطح المكتب، لذا نوفّر زراً.
+          // المزامنة تجلب تغييرات الخادم وتدفع المعلّق منها.
           IconButton(
-            onPressed: controller.fetchCategories,
-            icon: const Icon(Icons.refresh),
-            tooltip: 'تحديث',
+            onPressed: controller.sync,
+            icon: const Icon(Icons.sync),
+            tooltip: 'مزامنة',
           ),
           Obx(() {
-            if (!controller.isSubmitting.value) {
+            if (!controller.isSyncing.value) {
               return const SizedBox.shrink();
             }
             return const Padding(
@@ -60,7 +61,7 @@ class CategoriesPage extends StatelessWidget {
         ],
       ),
       body: RefreshIndicator(
-        onRefresh: () => controller.fetchCategories(showLoader: false),
+        onRefresh: controller.sync,
         child: Obx(() {
           final isLoading = controller.isLoading.value;
           final error = controller.errorMessage.value;
@@ -77,10 +78,7 @@ class CategoriesPage extends StatelessWidget {
 
           if (error != null && items.isEmpty) {
             return _ScrollableCenter(
-              child: _ErrorState(
-                message: error,
-                onRetry: controller.fetchCategories,
-              ),
+              child: _ErrorState(message: error, onRetry: controller.sync),
             );
           }
 
@@ -95,11 +93,11 @@ class CategoriesPage extends StatelessWidget {
             separatorBuilder: (BuildContext context, int index) =>
                 const SizedBox(height: 12),
             itemBuilder: (BuildContext context, int index) {
-              final category = items[index];
+              final record = items[index];
               return _CategoryTile(
-                category: category,
-                onEdit: () => _openEdit(category),
-                onDelete: () => _confirmDelete(category),
+                record: record,
+                onEdit: () => _openEdit(record),
+                onDelete: () => _confirmDelete(record),
               );
             },
           );
@@ -117,27 +115,27 @@ class CategoriesPage extends StatelessWidget {
     await _openForm(null);
   }
 
-  Future<void> _openEdit(CategoryModel category) async {
-    await _openForm(category);
+  Future<void> _openEdit(CategoryRecord record) async {
+    await _openForm(record);
   }
 
-  Future<void> _openForm(CategoryModel? category) async {
+  Future<void> _openForm(CategoryRecord? record) async {
     final controller = Get.find<CategoryController>();
     final result = await Get.dialog<CategoryFormResult>(
-      CategoryFormDialog(category: category),
+      CategoryFormDialog(category: record),
     );
 
     if (result == null) {
       return;
     }
 
-    final success = category == null
+    final success = record == null
         ? await controller.addCategory(
             name: result.name,
             description: result.description,
           )
         : await controller.editCategory(
-            id: category.id,
+            record: record,
             name: result.name,
             description: result.description,
           );
@@ -147,18 +145,18 @@ class CategoriesPage extends StatelessWidget {
     }
 
     Get.snackbar(
-      category == null ? 'تمت الإضافة' : 'تم التعديل',
-      'تم حفظ القسم "${result.name}".',
+      record == null ? 'تمت الإضافة' : 'تم التعديل',
+      'حُفظ القسم "${result.name}" على الجهاز، وسيُزامن مع الخادم تلقائياً.',
       snackPosition: SnackPosition.BOTTOM,
       duration: const Duration(seconds: 3),
     );
   }
 
-  Future<void> _confirmDelete(CategoryModel category) async {
+  Future<void> _confirmDelete(CategoryRecord record) async {
     final confirmed = await Get.dialog<bool>(
       AlertDialog(
         title: const Text('حذف القسم'),
-        content: Text('هل تريد حذف "${category.name}"؟'),
+        content: Text('هل تريد حذف "${record.name}"؟'),
         actions: <Widget>[
           TextButton(
             onPressed: () => Get.back<bool>(result: false),
@@ -177,13 +175,16 @@ class CategoriesPage extends StatelessWidget {
     }
 
     final success = await Get.find<CategoryController>().removeCategory(
-      category.id,
+      record,
+      scope: DeleteScope.permanent,
     );
 
     if (success) {
       Get.snackbar(
         'تم الحذف',
-        'تم حذف القسم "${category.name}".',
+        record.remoteId == null
+            ? 'حُذف القسم "${record.name}" من الجهاز.'
+            : 'سُيحذف القسم "${record.name}" من الخادم عند المزامنة.',
         snackPosition: SnackPosition.BOTTOM,
         duration: const Duration(seconds: 3),
       );
@@ -241,18 +242,19 @@ class _ScrollableCenter extends StatelessWidget {
 
 class _CategoryTile extends StatelessWidget {
   const _CategoryTile({
-    required this.category,
+    required this.record,
     required this.onEdit,
     required this.onDelete,
   });
 
-  final CategoryModel category;
+  final CategoryRecord record;
   final VoidCallback onEdit;
   final VoidCallback onDelete;
 
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
+    final hasRemoteId = record.remoteId != null;
 
     return Card(
       elevation: 0,
@@ -265,22 +267,22 @@ class _CategoryTile extends StatelessWidget {
         leading: CircleAvatar(
           backgroundColor: colors.primaryContainer,
           child: Text(
-            '#${category.id}',
+            hasRemoteId ? '#${record.remoteId}' : 'محلي',
             style: TextStyle(
-              fontSize: 12,
+              fontSize: 11,
               fontWeight: FontWeight.bold,
               color: colors.onPrimaryContainer,
             ),
           ),
         ),
         title: Text(
-          category.name,
+          record.name,
           style: const TextStyle(fontWeight: FontWeight.w600),
         ),
-        subtitle: category.description == null
+        subtitle: record.description == null
             ? null
             : Text(
-                category.description!,
+                record.description!,
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
               ),
