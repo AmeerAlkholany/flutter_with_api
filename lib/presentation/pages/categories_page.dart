@@ -5,7 +5,10 @@ import '../../data/repositories/category_offline_repository.dart';
 import '../../domain/models/category_record.dart';
 import '../controllers/auth_controller.dart';
 import '../controllers/category_controller.dart';
+import '../widgets/category_delete_dialog.dart';
 import '../widgets/category_form_dialog.dart';
+import '../widgets/sync_stats_bar.dart';
+import '../widgets/sync_status_badge.dart';
 
 class CategoriesPage extends StatelessWidget {
   const CategoriesPage({super.key});
@@ -86,20 +89,36 @@ class CategoriesPage extends StatelessWidget {
             return _ScrollableCenter(child: _EmptyState(onAdd: _openCreate));
           }
 
-          return ListView.separated(
-            physics: const AlwaysScrollableScrollPhysics(),
-            padding: const EdgeInsets.fromLTRB(16, 16, 16, 96),
-            itemCount: items.length,
-            separatorBuilder: (BuildContext context, int index) =>
-                const SizedBox(height: 12),
-            itemBuilder: (BuildContext context, int index) {
-              final record = items[index];
-              return _CategoryTile(
-                record: record,
-                onEdit: () => _openEdit(record),
-                onDelete: () => _confirmDelete(record),
-              );
-            },
+          return Column(
+            children: <Widget>[
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+                child: SyncStatsBar(
+                  total: controller.total,
+                  syncedCount: controller.syncedCount,
+                  pendingCount: controller.pendingCount,
+                  isSyncing: controller.isSyncing.value,
+                  onSync: controller.sync,
+                ),
+              ),
+              Expanded(
+                child: ListView.separated(
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 96),
+                  itemCount: items.length,
+                  separatorBuilder: (BuildContext context, int index) =>
+                      const SizedBox(height: 12),
+                  itemBuilder: (BuildContext context, int index) {
+                    final record = items[index];
+                    return _CategoryTile(
+                      record: record,
+                      onEdit: () => _openEdit(record),
+                      onDelete: () => _confirmDelete(record),
+                    );
+                  },
+                ),
+              ),
+            ],
           );
         }),
       ),
@@ -153,38 +172,32 @@ class CategoriesPage extends StatelessWidget {
   }
 
   Future<void> _confirmDelete(CategoryRecord record) async {
-    final confirmed = await Get.dialog<bool>(
-      AlertDialog(
-        title: const Text('حذف القسم'),
-        content: Text('هل تريد حذف "${record.name}"؟'),
-        actions: <Widget>[
-          TextButton(
-            onPressed: () => Get.back<bool>(result: false),
-            child: const Text('إلغاء'),
-          ),
-          FilledButton(
-            onPressed: () => Get.back<bool>(result: true),
-            child: const Text('حذف'),
-          ),
-        ],
-      ),
+    final choice = await Get.dialog<DeleteScope>(
+      CategoryDeleteDialog(record: record),
     );
 
-    if (confirmed != true) {
+    if (choice == null) {
       return;
     }
 
     final success = await Get.find<CategoryController>().removeCategory(
       record,
-      scope: DeleteScope.permanent,
+      scope: choice,
     );
 
     if (success) {
+      final message = switch (choice) {
+        DeleteScope.localOnly =>
+          'حُذف "${record.name}" من الجهاز فقط؛ إن كان مُزامَناً فقد يظهر '
+              'مجدداً بعد المزامنة القادمة.',
+        DeleteScope.permanent =>
+          record.remoteId == null
+              ? 'حُذف "${record.name}" من الجهاز.'
+              : 'سُيحذف "${record.name}" من الخادم عند المزامنة القادمة.',
+      };
       Get.snackbar(
         'تم الحذف',
-        record.remoteId == null
-            ? 'حُذف القسم "${record.name}" من الجهاز.'
-            : 'سُيحذف القسم "${record.name}" من الخادم عند المزامنة.',
+        message,
         snackPosition: SnackPosition.BOTTOM,
         duration: const Duration(seconds: 3),
       );
@@ -289,6 +302,8 @@ class _CategoryTile extends StatelessWidget {
         trailing: Row(
           mainAxisSize: MainAxisSize.min,
           children: <Widget>[
+            SyncStatusBadge(status: record.status),
+            const SizedBox(width: 4),
             IconButton(
               onPressed: onEdit,
               icon: const Icon(Icons.edit_outlined),
