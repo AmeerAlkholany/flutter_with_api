@@ -2,7 +2,7 @@ name: Flutter CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, 'feature/**']
   pull_request:
   workflow_dispatch:
 
@@ -10,6 +10,8 @@ jobs:
   analyze-and-test:
     name: Analyze and test
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -26,11 +28,49 @@ jobs:
       - name: Install dependencies
         run: flutter pub get
 
+      - name: Commit lockfile updates
+        # Regenerated lock files (e.g. after adding dependencies) are
+        # committed back to the branch. Only on push events: a pull_request
+        # checkout is a detached merge ref, which cannot be pushed as-is.
+        if: github.event_name == 'push'
+        run: |
+          if [ -n "$(git status --porcelain -- pubspec.lock)" ]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add pubspec.lock
+            git commit -m "chore: update pubspec.lock"
+            git push
+          fi
+
+      - name: Generate Drift code
+        run: dart run build_runner build
+
       - name: Analyze
         run: flutter analyze
 
       - name: Test
-        run: flutter test
+        # The github reporter turns every failing test into a check
+        # annotation with its message.
+        run: flutter test --reporter github
+
+      - name: Check formatting
+        # Formats in place. When anything was unformatted, commits the
+        # formatted result back to the branch and fails with an annotation,
+        # so the next run starts from formatted sources. This keeps the gate
+        # meaningful while letting the pipeline fix its own formatting. Only
+        # on push events: a pull_request checkout is a detached merge ref.
+        if: github.event_name == 'push'
+        run: |
+          dart format lib test
+          if [ -n "$(git status --porcelain -- lib test)" ]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add lib test
+            git commit -m "style: apply dart format"
+            git push
+            echo "::error::dart format changed files; the formatted result was committed to the branch"
+            exit 1
+          fi
 
   build-windows:
     name: Build Windows
@@ -47,6 +87,9 @@ jobs:
 
       - name: Install dependencies
         run: flutter pub get
+
+      - name: Generate Drift code
+        run: dart run build_runner build
 
       - name: Build Windows release
         run: flutter build windows --release

@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
-import '../../data/models/category_model.dart';
+import '../../domain/models/category_record.dart';
 
 /// القيم التي يعيدها نموذج القسم بعد الحفظ.
 class CategoryFormResult {
@@ -16,7 +16,7 @@ class CategoryFormDialog extends StatefulWidget {
   const CategoryFormDialog({this.category, super.key});
 
   /// عند تمريره تكون النافذة في وضع التعديل.
-  final CategoryModel? category;
+  final CategoryRecord? category;
 
   @override
   State<CategoryFormDialog> createState() => _CategoryFormDialogState();

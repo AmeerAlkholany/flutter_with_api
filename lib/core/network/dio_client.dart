@@ -7,7 +7,8 @@ import 'auth_interceptor.dart';
 
 /// غلاف حول [Dio] يضبط الإعدادات الأساسية والـ Interceptors.
 class DioClient {
-  DioClient({required TokenStorageService tokenStorage}) : dio = Dio(_baseOptions) {
+  DioClient({required TokenStorageService tokenStorage})
+    : dio = Dio(_baseOptions) {
     dio.interceptors.add(AuthInterceptor(tokenStorage: tokenStorage));
     if (kDebugMode) {
       dio.interceptors.add(

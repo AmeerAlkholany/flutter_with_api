@@ -1,10 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
-import '../../data/models/category_model.dart';
+import '../../data/repositories/category_offline_repository.dart';
+import '../../domain/models/category_record.dart';
 import '../controllers/auth_controller.dart';
 import '../controllers/category_controller.dart';
+import '../widgets/category_delete_dialog.dart';
 import '../widgets/category_form_dialog.dart';
+import '../widgets/sync_stats_bar.dart';
+import '../widgets/sync_status_badge.dart';
 
 class CategoriesPage extends StatelessWidget {
   const CategoriesPage({super.key});
@@ -25,20 +29,20 @@ class CategoriesPage extends StatelessWidget {
               Text(
                 email,
                 style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                      color: Theme.of(context).colorScheme.onSurfaceVariant,
-                    ),
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                ),
               ),
           ],
         ),
         actions: <Widget>[
-          // السحب للتحديث لا يعمل بالفأرة على سطح المكتب، لذا نوفّر زراً.
+          // المزامنة تجلب تغييرات الخادم وتدفع المعلّق منها.
           IconButton(
-            onPressed: controller.fetchCategories,
-            icon: const Icon(Icons.refresh),
-            tooltip: 'تحديث',
+            onPressed: controller.sync,
+            icon: const Icon(Icons.sync),
+            tooltip: 'مزامنة',
           ),
           Obx(() {
-            if (!controller.isSubmitting.value) {
+            if (!controller.isSyncing.value) {
               return const SizedBox.shrink();
             }
             return const Padding(
@@ -60,7 +64,7 @@ class CategoriesPage extends StatelessWidget {
         ],
       ),
       body: RefreshIndicator(
-        onRefresh: () => controller.fetchCategories(showLoader: false),
+        onRefresh: controller.sync,
         child: Obx(() {
           final isLoading = controller.isLoading.value;
           final error = controller.errorMessage.value;
@@ -77,10 +81,7 @@ class CategoriesPage extends StatelessWidget {
 
           if (error != null && items.isEmpty) {
             return _ScrollableCenter(
-              child: _ErrorState(
-                message: error,
-                onRetry: controller.fetchCategories,
-              ),
+              child: _ErrorState(message: error, onRetry: controller.sync),
             );
           }
 
@@ -88,20 +89,36 @@ class CategoriesPage extends StatelessWidget {
             return _ScrollableCenter(child: _EmptyState(onAdd: _openCreate));
           }
 
-          return ListView.separated(
-            physics: const AlwaysScrollableScrollPhysics(),
-            padding: const EdgeInsets.fromLTRB(16, 16, 16, 96),
-            itemCount: items.length,
-            separatorBuilder: (BuildContext context, int index) =>
-                const SizedBox(height: 12),
-            itemBuilder: (BuildContext context, int index) {
-              final category = items[index];
-              return _CategoryTile(
-                category: category,
-                onEdit: () => _openEdit(category),
-                onDelete: () => _confirmDelete(category),
-              );
-            },
+          return Column(
+            children: <Widget>[
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+                child: SyncStatsBar(
+                  total: controller.total,
+                  syncedCount: controller.syncedCount,
+                  pendingCount: controller.pendingCount,
+                  isSyncing: controller.isSyncing.value,
+                  onSync: controller.sync,
+                ),
+              ),
+              Expanded(
+                child: ListView.separated(
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 96),
+                  itemCount: items.length,
+                  separatorBuilder: (BuildContext context, int index) =>
+                      const SizedBox(height: 12),
+                  itemBuilder: (BuildContext context, int index) {
+                    final record = items[index];
+                    return _CategoryTile(
+                      record: record,
+                      onEdit: () => _openEdit(record),
+                      onDelete: () => _confirmDelete(record),
+                    );
+                  },
+                ),
+              ),
+            ],
           );
         }),
       ),
@@ -117,27 +134,27 @@ class CategoriesPage extends StatelessWidget {
     await _openForm(null);
   }
 
-  Future<void> _openEdit(CategoryModel category) async {
-    await _openForm(category);
+  Future<void> _openEdit(CategoryRecord record) async {
+    await _openForm(record);
   }
 
-  Future<void> _openForm(CategoryModel? category) async {
+  Future<void> _openForm(CategoryRecord? record) async {
     final controller = Get.find<CategoryController>();
     final result = await Get.dialog<CategoryFormResult>(
-      CategoryFormDialog(category: category),
+      CategoryFormDialog(category: record),
     );
 
     if (result == null) {
       return;
     }
 
-    final success = category == null
+    final success = record == null
         ? await controller.addCategory(
             name: result.name,
             description: result.description,
           )
         : await controller.editCategory(
-            id: category.id,
+            record: record,
             name: result.name,
             description: result.description,
           );
@@ -147,43 +164,40 @@ class CategoriesPage extends StatelessWidget {
     }
 
     Get.snackbar(
-      category == null ? 'تمت الإضافة' : 'تم التعديل',
-      'تم حفظ القسم "${result.name}".',
+      record == null ? 'تمت الإضافة' : 'تم التعديل',
+      'حُفظ القسم "${result.name}" على الجهاز، وسيُزامن مع الخادم تلقائياً.',
       snackPosition: SnackPosition.BOTTOM,
       duration: const Duration(seconds: 3),
     );
   }
 
-  Future<void> _confirmDelete(CategoryModel category) async {
-    final confirmed = await Get.dialog<bool>(
-      AlertDialog(
-        title: const Text('حذف القسم'),
-        content: Text('هل تريد حذف "${category.name}"؟'),
-        actions: <Widget>[
-          TextButton(
-            onPressed: () => Get.back<bool>(result: false),
-            child: const Text('إلغاء'),
-          ),
-          FilledButton(
-            onPressed: () => Get.back<bool>(result: true),
-            child: const Text('حذف'),
-          ),
-        ],
-      ),
+  Future<void> _confirmDelete(CategoryRecord record) async {
+    final choice = await Get.dialog<DeleteScope>(
+      CategoryDeleteDialog(record: record),
     );
 
-    if (confirmed != true) {
+    if (choice == null) {
       return;
     }
 
     final success = await Get.find<CategoryController>().removeCategory(
-      category.id,
+      record,
+      scope: choice,
     );
 
     if (success) {
+      final message = switch (choice) {
+        DeleteScope.localOnly =>
+          'حُذف "${record.name}" من الجهاز فقط؛ إن كان مُزامَناً فقد يظهر '
+              'مجدداً بعد المزامنة القادمة.',
+        DeleteScope.permanent =>
+          record.remoteId == null
+              ? 'حُذف "${record.name}" من الجهاز.'
+              : 'سُيحذف "${record.name}" من الخادم عند المزامنة القادمة.',
+      };
       Get.snackbar(
         'تم الحذف',
-        'تم حذف القسم "${category.name}".',
+        message,
         snackPosition: SnackPosition.BOTTOM,
         duration: const Duration(seconds: 3),
       );
@@ -241,18 +255,19 @@ class _ScrollableCenter extends StatelessWidget {
 
 class _CategoryTile extends StatelessWidget {
   const _CategoryTile({
-    required this.category,
+    required this.record,
     required this.onEdit,
     required this.onDelete,
   });
 
-  final CategoryModel category;
+  final CategoryRecord record;
   final VoidCallback onEdit;
   final VoidCallback onDelete;
 
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
+    final hasRemoteId = record.remoteId != null;
 
     return Card(
       elevation: 0,
@@ -265,28 +280,30 @@ class _CategoryTile extends StatelessWidget {
         leading: CircleAvatar(
           backgroundColor: colors.primaryContainer,
           child: Text(
-            '#${category.id}',
+            hasRemoteId ? '#${record.remoteId}' : 'محلي',
             style: TextStyle(
-              fontSize: 12,
+              fontSize: 11,
               fontWeight: FontWeight.bold,
               color: colors.onPrimaryContainer,
             ),
           ),
         ),
         title: Text(
-          category.name,
+          record.name,
           style: const TextStyle(fontWeight: FontWeight.w600),
         ),
-        subtitle: category.description == null
+        subtitle: record.description == null
             ? null
             : Text(
-                category.description!,
+                record.description!,
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
               ),
         trailing: Row(
           mainAxisSize: MainAxisSize.min,
           children: <Widget>[
+            SyncStatusBadge(status: record.status),
+            const SizedBox(width: 4),
             IconButton(
               onPressed: onEdit,
               icon: const Icon(Icons.edit_outlined),

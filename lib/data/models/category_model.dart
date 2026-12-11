@@ -26,15 +26,15 @@ class CategoryModel {
 
   /// يُستخدم في طلبات PUT حيث يتوقع الخادم الحقل `id` أيضاً.
   Map<String, dynamic> toJson() => <String, dynamic>{
-        'id': id,
-        'name': name,
-        'description': description,
-      };
+    'id': id,
+    'name': name,
+    'description': description,
+  };
 
   Map<String, dynamic> toRequestJson() => <String, dynamic>{
-        'name': name,
-        'description': description,
-      };
+    'name': name,
+    'description': description,
+  };
 
   static String? _asString(Object? value) {
     if (value is String && value.trim().isNotEmpty) {
