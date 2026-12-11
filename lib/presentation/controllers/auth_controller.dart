@@ -17,10 +17,7 @@ class AuthController extends GetxController {
 
   String get userEmail => _tokenStorage.userEmail ?? '';
 
-  Future<bool> login({
-    required String email,
-    required String password,
-  }) async {
+  Future<bool> login({required String email, required String password}) async {
     isLoading.value = true;
     errorMessage.value = null;
     try {
