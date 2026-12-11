@@ -69,6 +69,20 @@ void main() {
       expect(ApiErrorHandler.handle(error), 'يوجد قسم بهذا الاسم بالفعل.');
     });
 
+    test('extracts list errors from ASP.NET Identity responses', () {
+      final error = badResponse(400, <String, dynamic>{
+        'message': 'User registration failed.',
+        'errors': <String>[
+          "Passwords must have at least one uppercase ('A'-'Z').",
+        ],
+      });
+
+      expect(
+        ApiErrorHandler.handle(error),
+        "Passwords must have at least one uppercase ('A'-'Z').",
+      );
+    });
+
     test('falls back to the status message when the body is empty', () {
       final error = badResponse(404, null);
 

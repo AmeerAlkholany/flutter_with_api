@@ -85,6 +85,9 @@ class _RegisterPageState extends State<RegisterPage> {
     if (password.length < 6) {
       return 'كلمة المرور يجب ألا تقل عن 6 أحرف';
     }
+    if (!RegExp(r'[A-Z]').hasMatch(password)) {
+      return 'كلمة المرور يجب أن تحتوي على حرف كبير واحد على الأقل (A-Z)';
+    }
     return null;
   }
 
@@ -132,7 +135,7 @@ class _RegisterPageState extends State<RegisterPage> {
               validator: _validatePassword,
               decoration: InputDecoration(
                 labelText: 'كلمة المرور',
-                helperText: '6 أحرف على الأقل',
+                helperText: '6 أحرف على الأقل وتحتوي على حرف كبير (A-Z)',
                 prefixIcon: const Icon(Icons.lock_outline),
                 border: const OutlineInputBorder(),
                 suffixIcon: IconButton(

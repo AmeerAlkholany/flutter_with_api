@@ -4,10 +4,10 @@ class ApiConstants {
 
   /// عنوان الخادم. استبدله بعنوان الـ API الخاص بك عند الحاجة،
   /// مثل: 'http://flutter-api-link.runasp.net'.
-  static const String baseUrl = 'http://testapi13.runasp.net';
+  static const String baseUrl = 'http://flutter-api-link.runasp.net';
 
-  static const String register = '/api/auth/register';
-  static const String login = '/api/auth/login';
+  static const String register = '/api/Auth/register';
+  static const String login = '/api/Auth/login';
   static const String categories = '/api/Categories';
 
   static const Duration connectTimeout = Duration(seconds: 20);
