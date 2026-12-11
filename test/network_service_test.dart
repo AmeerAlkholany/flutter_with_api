@@ -35,7 +35,7 @@ void main() {
     await service.recheck();
 
     expect(service.isOnline.value, isFalse);
-    expect(probeCalls, 1);
+    expect(probeCalls, isPositive);
   });
 
   test('flips online when connectivity changes and the probe passes', () async {

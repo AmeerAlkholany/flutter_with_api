@@ -135,7 +135,9 @@ void main() {
     ).thenAnswer(
       (_) async => const CategoryModel(id: 11, name: 'قسم جديد'),
     );
-    stubGetCategories(const <CategoryModel>[]);
+    stubGetCategories(const <CategoryModel>[
+      CategoryModel(id: 11, name: 'قسم جديد'),
+    ]);
 
     final result = await repository.sync();
 

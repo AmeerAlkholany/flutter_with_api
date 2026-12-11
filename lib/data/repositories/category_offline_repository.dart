@@ -83,16 +83,17 @@ class CategoryOfflineRepository {
   /// Saves the edit locally and marks the record pendingUpdate.
   ///
   /// A pendingCreate record keeps its status, since the server has not
-  /// accepted the category yet. Editing a pendingDelete record cancels the
-  /// planned deletion and turns the record pendingUpdate instead.
+  /// accepted the category yet. Every other state becomes pendingUpdate:
+  /// editing a synced record queues the change, and editing a pendingDelete
+  /// record cancels the planned deletion and queues the change instead.
   Future<CategoryRecord> updateCategory(
     CategoryRecord record, {
     required String name,
     String? description,
   }) async {
-    final status = record.status == SyncStatus.pendingDelete
-        ? SyncStatus.pendingUpdate
-        : record.status;
+    final status = record.status == SyncStatus.pendingCreate
+        ? SyncStatus.pendingCreate
+        : SyncStatus.pendingUpdate;
     final updated = record.copyWith(
       name: name,
       description: description,

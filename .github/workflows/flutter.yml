@@ -33,7 +33,9 @@ jobs:
         run: flutter analyze
 
       - name: Test
-        run: flutter test
+        # The github reporter turns every failing test into a check
+        # annotation with its message.
+        run: flutter test --reporter github
 
       - name: Check formatting
         # Formats in place, then fails with the diff of the source files if
