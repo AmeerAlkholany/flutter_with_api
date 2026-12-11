@@ -21,9 +21,7 @@ class CategoryRecordAdapter extends TypeAdapter<CategoryRecord> {
     final hasSyncedName = reader.readBool();
     final syncedName = hasSyncedName ? reader.readString() : null;
     final hasSyncedDescription = reader.readBool();
-    final syncedDescription = hasSyncedDescription
-        ? reader.readString()
-        : null;
+    final syncedDescription = hasSyncedDescription ? reader.readString() : null;
 
     return CategoryRecord(
       localId: localId,

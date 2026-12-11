@@ -47,9 +47,9 @@ class DriftCategoryLocalSource implements CategoryLocalSource {
 
   @override
   Future<void> delete(String localId) {
-    return (_database.delete(_database.categoryRows)
-          ..where((row) => row.localId.equals(localId)))
-        .go();
+    return (_database.delete(
+      _database.categoryRows,
+    )..where((row) => row.localId.equals(localId))).go();
   }
 
   @override

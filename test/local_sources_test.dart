@@ -186,9 +186,9 @@ void runSharedBehaviorTests(CategoryLocalSource Function() makeSource) {
 
     final pending = await source.getPending();
 
-    expect(
-      pending.map((record) => record.localId),
-      <String>{'local-2', 'local-3'},
-    );
+    expect(pending.map((record) => record.localId), <String>{
+      'local-2',
+      'local-3',
+    });
   });
 }

@@ -93,10 +93,7 @@ class CategoryController extends GetxController {
   }
 
   /// يحفظ قسماً جديداً على الجهاز ويوسمه pendingCreate.
-  Future<bool> addCategory({
-    required String name,
-    String? description,
-  }) {
+  Future<bool> addCategory({required String name, String? description}) {
     return _mutate(
       () => _repository.createCategory(name: name, description: description),
     );

@@ -68,11 +68,7 @@ class SyncStatsBar extends StatelessWidget {
 }
 
 class _Count extends StatelessWidget {
-  const _Count({
-    required this.label,
-    required this.count,
-    required this.color,
-  });
+  const _Count({required this.label, required this.count, required this.color});
 
   final String label;
   final int count;

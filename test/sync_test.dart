@@ -44,26 +44,29 @@ void main() {
     );
   });
 
-  test('edit marks a synced record pendingUpdate keeping the synced state', () async {
-    final record = CategoryRecord.fromServer(
-      localId: 'local-1',
-      remoteId: 5,
-      name: 'الأصل',
-      description: 'الوصف',
-    );
-    await local.upsert(record);
+  test(
+    'edit marks a synced record pendingUpdate keeping the synced state',
+    () async {
+      final record = CategoryRecord.fromServer(
+        localId: 'local-1',
+        remoteId: 5,
+        name: 'الأصل',
+        description: 'الوصف',
+      );
+      await local.upsert(record);
 
-    final edited = await repository.updateCategory(
-      record,
-      name: 'المعدّل',
-      description: 'وصف جديد',
-    );
+      final edited = await repository.updateCategory(
+        record,
+        name: 'المعدّل',
+        description: 'وصف جديد',
+      );
 
-    expect(edited.status, SyncStatus.pendingUpdate);
-    final stored = await local.getById('local-1');
-    expect(stored!.name, 'المعدّل');
-    expect(stored.syncedName, 'الأصل');
-  });
+      expect(edited.status, SyncStatus.pendingUpdate);
+      final stored = await local.getById('local-1');
+      expect(stored!.name, 'المعدّل');
+      expect(stored.syncedName, 'الأصل');
+    },
+  );
 
   test('editing a pendingCreate record keeps it pendingCreate', () async {
     final record = await repository.createCategory(name: 'أ');
@@ -88,14 +91,17 @@ void main() {
     expect(edited.status, SyncStatus.pendingUpdate);
   });
 
-  test('deleting a never-synced record removes it locally with no API call', () async {
-    final record = await repository.createCategory(name: 'معلّق');
+  test(
+    'deleting a never-synced record removes it locally with no API call',
+    () async {
+      final record = await repository.createCategory(name: 'معلّق');
 
-    await repository.deleteCategory(record, scope: DeleteScope.permanent);
+      await repository.deleteCategory(record, scope: DeleteScope.permanent);
 
-    expect(await local.getById(record.localId), isNull);
-    verifyNever(() => remote.deleteCategory(any()));
-  });
+      expect(await local.getById(record.localId), isNull);
+      verifyNever(() => remote.deleteCategory(any()));
+    },
+  );
 
   test('deleting a synced record marks it pendingDelete', () async {
     final record = CategoryRecord.fromServer(
@@ -125,34 +131,34 @@ void main() {
     expect(await local.getById('local-1'), isNull);
   });
 
-  test('sync pushes a create and maps the temporary id to the server id', () async {
-    final record = await repository.createCategory(
-      name: 'قسم جديد',
-      description: 'وصف',
-    );
-    when(
-      () => remote.createCategory(name: 'قسم جديد', description: 'وصف'),
-    ).thenAnswer(
-      (_) async => const CategoryModel(id: 11, name: 'قسم جديد'),
-    );
-    stubGetCategories(const <CategoryModel>[
-      CategoryModel(id: 11, name: 'قسم جديد'),
-    ]);
+  test(
+    'sync pushes a create and maps the temporary id to the server id',
+    () async {
+      final record = await repository.createCategory(
+        name: 'قسم جديد',
+        description: 'وصف',
+      );
+      when(
+        () => remote.createCategory(name: 'قسم جديد', description: 'وصف'),
+      ).thenAnswer((_) async => const CategoryModel(id: 11, name: 'قسم جديد'));
+      stubGetCategories(const <CategoryModel>[
+        CategoryModel(id: 11, name: 'قسم جديد'),
+      ]);
 
-    final result = await repository.sync();
+      final result = await repository.sync();
 
-    expect(result!.pushed, 1);
-    final stored = await local.getById(record.localId);
-    expect(stored!.status, SyncStatus.synced);
-    expect(stored.remoteId, 11);
-    expect(stored.syncedName, 'قسم جديد');
-  });
+      expect(result!.pushed, 1);
+      final stored = await local.getById(record.localId);
+      expect(stored!.status, SyncStatus.synced);
+      expect(stored.remoteId, 11);
+      expect(stored.syncedName, 'قسم جديد');
+    },
+  );
 
   test('a bodyless create response falls back to a name lookup', () async {
     final record = await repository.createCategory(name: 'قسم جديد');
-    when(
-      () => remote.createCategory(name: 'قسم جديد', description: null),
-    ).thenAnswer((_) async => null);
+    when(() => remote.createCategory(name: 'قسم جديد', description: null))
+        .thenAnswer((_) async => null);
     stubGetCategories(const <CategoryModel>[
       CategoryModel(id: 3, name: 'قسم جديد'),
     ]);
@@ -178,42 +184,42 @@ void main() {
     expect(all.single.status, SyncStatus.synced);
   });
 
-  test('pull keeps pending records and removes synced ones missing on the server', () async {
-    final pending = CategoryRecord.fromServer(
-      localId: 'local-2',
-      remoteId: 2,
-      name: 'من الخادم القديم',
-    ).copyWith(name: 'معلّق', status: SyncStatus.pendingUpdate);
-    await local.upsertAll(<CategoryRecord>[
-      CategoryRecord.fromServer(
-        localId: 'local-1',
-        remoteId: 1,
-        name: 'سيُحذف',
-      ),
-      pending,
-    ]);
-    stubGetCategories(const <CategoryModel>[
-      CategoryModel(id: 2, name: 'من الخادم القديم'),
-      CategoryModel(id: 3, name: 'جديد'),
-    ]);
-    // يدفع السجل المعلّق أولاً كأي مزامنة، لذا نجعل الدفع يفشل بخطأ شبكة
-    // ليبقى السجل معلّقاً حتى مرحلة الجلب.
-    when(() => remote.updateCategory(id: 2, name: 'معلّق', description: null))
-        .thenThrow(const ApiException('تعذّر الاتصال'));
+  test(
+    'pull keeps pending records and removes synced ones missing on the server',
+    () async {
+      final pending = CategoryRecord.fromServer(
+        localId: 'local-2',
+        remoteId: 2,
+        name: 'من الخادم القديم',
+      ).copyWith(name: 'معلّق', status: SyncStatus.pendingUpdate);
+      await local.upsertAll(<CategoryRecord>[
+        CategoryRecord.fromServer(
+          localId: 'local-1',
+          remoteId: 1,
+          name: 'سيُحذف',
+        ),
+        pending,
+      ]);
+      stubGetCategories(const <CategoryModel>[
+        CategoryModel(id: 2, name: 'من الخادم القديم'),
+        CategoryModel(id: 3, name: 'جديد'),
+      ]);
+      // يدفع السجل المعلّق أولاً كأي مزامنة، لذا نجعل الدفع يفشل بخطأ شبكة
+      // ليبقى السجل معلّقاً حتى مرحلة الجلب.
+      when(() => remote.updateCategory(id: 2, name: 'معلّق', description: null))
+          .thenThrow(const ApiException('تعذّر الاتصال'));
 
-    final result = await repository.sync();
+      final result = await repository.sync();
 
-    expect(result!.removed, 1);
-    final all = await local.getAll();
-    final kept = all.singleWhere((record) => record.remoteId == 2);
-    expect(kept.name, 'معلّق');
-    expect(kept.status, SyncStatus.pendingUpdate);
-    expect(all.where((record) => record.name == 'سيُحذف'), isEmpty);
-    expect(
-      all.singleWhere((record) => record.remoteId == 3).name,
-      'جديد',
-    );
-  });
+      expect(result!.removed, 1);
+      final all = await local.getAll();
+      final kept = all.singleWhere((record) => record.remoteId == 2);
+      expect(kept.name, 'معلّق');
+      expect(kept.status, SyncStatus.pendingUpdate);
+      expect(all.where((record) => record.name == 'سيُحذف'), isEmpty);
+      expect(all.singleWhere((record) => record.remoteId == 3).name, 'جديد');
+    },
+  );
 
   test('rolls back a rejected update on 4xx and reports it', () async {
     final record = CategoryRecord.fromServer(
@@ -249,24 +255,27 @@ void main() {
     expect(await local.getAll(), isEmpty);
   });
 
-  test('a network failure keeps records pending and stops the push phase', () async {
-    await repository.createCategory(name: 'أول');
-    await repository.createCategory(name: 'ثاني');
-    when(() => remote.createCategory(name: 'أول', description: null))
-        .thenThrow(const ApiException('تعذّر الاتصال'));
-    stubGetCategories(const <CategoryModel>[]);
+  test(
+    'a network failure keeps records pending and stops the push phase',
+    () async {
+      await repository.createCategory(name: 'أول');
+      await repository.createCategory(name: 'ثاني');
+      when(() => remote.createCategory(name: 'أول', description: null))
+          .thenThrow(const ApiException('تعذّر الاتصال'));
+      stubGetCategories(const <CategoryModel>[]);
 
-    final result = await repository.sync();
+      final result = await repository.sync();
 
-    expect(result!.errors, isNotEmpty);
-    final all = await local.getAll();
-    expect(all, hasLength(2));
-    expect(
-      all.every((record) => record.status == SyncStatus.pendingCreate),
-      isTrue,
-    );
-    verifyNever(() => remote.createCategory(name: 'ثاني', description: null));
-  });
+      expect(result!.errors, isNotEmpty);
+      final all = await local.getAll();
+      expect(all, hasLength(2));
+      expect(
+        all.every((record) => record.status == SyncStatus.pendingCreate),
+        isTrue,
+      );
+      verifyNever(() => remote.createCategory(name: 'ثاني', description: null));
+    },
+  );
 
   test('a rejected delete on 4xx puts the record back as synced', () async {
     final record = CategoryRecord.fromServer(
@@ -322,20 +331,23 @@ void main() {
     expect(result!.pushed, 1);
   });
 
-  test('a pull failure is reported and leaves local storage untouched', () async {
-    await local.upsert(
-      CategoryRecord.fromServer(
-        localId: 'local-1',
-        remoteId: 1,
-        name: 'محلي',
-      ),
-    );
-    when(() => remote.getCategories())
-        .thenThrow(const ApiException('تعذّر الاتصال'));
+  test(
+    'a pull failure is reported and leaves local storage untouched',
+    () async {
+      await local.upsert(
+        CategoryRecord.fromServer(
+          localId: 'local-1',
+          remoteId: 1,
+          name: 'محلي',
+        ),
+      );
+      when(() => remote.getCategories())
+          .thenThrow(const ApiException('تعذّر الاتصال'));
 
-    final result = await repository.sync();
+      final result = await repository.sync();
 
-    expect(result!.errors, isNotEmpty);
-    expect(await local.getAll(), hasLength(1));
-  });
+      expect(result!.errors, isNotEmpty);
+      expect(await local.getAll(), hasLength(1));
+    },
+  );
 }

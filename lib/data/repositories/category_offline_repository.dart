@@ -352,8 +352,10 @@ class _PushGate {
   /// Reports that [record] stays pending and stops the phase.
   bool keepPending(CategoryRecord record, String action, ApiException error) {
     stop = true;
-    report('تعذّر إرسال $action "${record.name}"، ستُعاد المحاولة: '
-        '${error.message}');
+    report(
+      'تعذّر إرسال $action "${record.name}"، ستُعاد المحاولة: '
+      '${error.message}',
+    );
     return false;
   }
 }

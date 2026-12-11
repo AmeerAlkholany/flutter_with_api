@@ -93,10 +93,7 @@ class NetworkService extends GetxService {
       ),
     );
     try {
-      await dio.request<dynamic>(
-        '/',
-        options: Options(method: 'HEAD'),
-      );
+      await dio.request<dynamic>('/', options: Options(method: 'HEAD'));
       return true;
     } on DioException {
       return false;
