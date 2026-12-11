@@ -61,4 +61,10 @@ class HiveCategoryLocalSource implements CategoryLocalSource {
 
   @override
   Future<void> clearAll() => _box.clear();
+
+  @override
+  Future<List<CategoryRecord>> getPending() async {
+    final all = await getAll();
+    return all.where((record) => record.status.isPending).toList();
+  }
 }

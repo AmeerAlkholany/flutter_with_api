@@ -24,10 +24,5 @@ abstract class CategoryLocalSource {
   Future<void> clearAll();
 
   /// Returns the records whose status is not [SyncStatus.synced].
-  Future<List<CategoryRecord>> getPending() async {
-    final all = await getAll();
-    return all
-        .where((CategoryRecord record) => record.status.isPending)
-        .toList();
-  }
+  Future<List<CategoryRecord>> getPending();
 }

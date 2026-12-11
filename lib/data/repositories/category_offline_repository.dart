@@ -55,10 +55,10 @@ class CategoryOfflineRepository {
     required CategoryLocalSource localSource,
     required CategoryRepository remote,
   }) : _local = localSource,
-       _remote = remote;
+       _remoteApi = remote;
 
   final CategoryLocalSource _local;
-  final CategoryRepository _remote;
+  final CategoryRepository _remoteApi;
 
   bool _isSyncing = false;
 
@@ -190,7 +190,7 @@ class CategoryOfflineRepository {
 
   Future<bool> _pushCreate(CategoryRecord record, _PushGate gate) async {
     try {
-      final created = await _remote.createCategory(
+      final created = await _remoteApi.createCategory(
         name: record.name,
         description: record.description,
       );
@@ -220,7 +220,7 @@ class CategoryOfflineRepository {
       return false;
     }
     try {
-      await _remote.updateCategory(
+      await _remoteApi.updateCategory(
         id: remoteId,
         name: record.name,
         description: record.description,
@@ -246,7 +246,7 @@ class CategoryOfflineRepository {
       return true;
     }
     try {
-      await _remote.deleteCategory(remoteId);
+      await _remoteApi.deleteCategory(remoteId);
       await _local.delete(record.localId);
       return true;
     } on ApiException catch (error) {
@@ -265,7 +265,7 @@ class CategoryOfflineRepository {
   /// answer a create without a body. Returns the first id no local record
   /// already claims.
   Future<int?> _findRemoteIdByName(CategoryRecord created) async {
-    final server = await _remote.getCategories();
+    final server = await _remoteApi.getCategories();
     final claimed = (await _local.getAll())
         .map((record) => record.remoteId)
         .whereType<int>()
@@ -287,7 +287,7 @@ class CategoryOfflineRepository {
   Future<_PullOutcome> _pullAndMerge(List<String> errors) async {
     final List<CategoryModel> server;
     try {
-      server = await _remote.getCategories();
+      server = await _remoteApi.getCategories();
     } on ApiException catch (error) {
       errors.add('تعذّر جلب الأقسام من الخادم: ${error.message}');
       return const _PullOutcome(merged: 0, removed: 0);

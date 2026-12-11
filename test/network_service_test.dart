@@ -9,7 +9,7 @@ void main() {
   late StreamController<List<ConnectivityResult>> connectivity;
   late NetworkService service;
   late int probeCalls;
-  bool probeResult;
+  late bool probeResult;
 
   setUp(() {
     connectivity = StreamController<List<ConnectivityResult>>.broadcast();

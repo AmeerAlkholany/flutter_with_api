@@ -4,7 +4,6 @@ import '../../core/errors/api_exception.dart';
 import '../../core/network/network_service.dart';
 import '../../data/repositories/category_offline_repository.dart';
 import '../../domain/models/category_record.dart';
-import '../../domain/models/sync_status.dart';
 
 /// يدير قائمة الأقسام المخزّنة على الجهاز وحالة مزامنتها مع الخادم.
 ///

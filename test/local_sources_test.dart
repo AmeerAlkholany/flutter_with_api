@@ -50,8 +50,6 @@ void main() {
 
 /// The same behavior contract for both storage engines.
 void runSharedBehaviorTests(CategoryLocalSource Function() makeSource) {
-  CategoryLocalSource get source => makeSource();
-
   CategoryRecord syncedRecord(String localId, {String name = 'قسم'}) {
     return CategoryRecord(
       localId: localId,
@@ -63,6 +61,7 @@ void runSharedBehaviorTests(CategoryLocalSource Function() makeSource) {
   }
 
   test('round-trips every field of a record', () async {
+    final source = makeSource();
     const record = CategoryRecord(
       localId: 'local-1',
       remoteId: 7,
@@ -79,6 +78,7 @@ void runSharedBehaviorTests(CategoryLocalSource Function() makeSource) {
   });
 
   test('round-trips every sync status', () async {
+    final source = makeSource();
     for (final status in SyncStatus.values) {
       final record = CategoryRecord(
         localId: 'local-$status',
@@ -91,6 +91,7 @@ void runSharedBehaviorTests(CategoryLocalSource Function() makeSource) {
   });
 
   test('getAll returns every stored record', () async {
+    final source = makeSource();
     await source.upsertAll(<CategoryRecord>[
       syncedRecord('local-1'),
       syncedRecord('local-2', name: 'قسم آخر'),
@@ -99,10 +100,14 @@ void runSharedBehaviorTests(CategoryLocalSource Function() makeSource) {
     final all = await source.getAll();
 
     expect(all, hasLength(2));
-    expect(all.map((record) => record.localId), containsAll(<String>['local-1', 'local-2']));
+    expect(
+      all.map((record) => record.localId),
+      containsAll(<String>['local-1', 'local-2']),
+    );
   });
 
   test('upserting the same local id replaces the record', () async {
+    final source = makeSource();
     await source.upsert(syncedRecord('local-1', name: 'قبل'));
     await source.upsert(syncedRecord('local-1', name: 'بعد'));
 
@@ -113,6 +118,7 @@ void runSharedBehaviorTests(CategoryLocalSource Function() makeSource) {
   });
 
   test('upsertAll inserts new records and replaces existing ones', () async {
+    final source = makeSource();
     await source.upsert(syncedRecord('local-1', name: 'قبل'));
     await source.upsertAll(<CategoryRecord>[
       syncedRecord('local-1', name: 'بعد'),
@@ -129,6 +135,7 @@ void runSharedBehaviorTests(CategoryLocalSource Function() makeSource) {
   });
 
   test('delete removes only the target record', () async {
+    final source = makeSource();
     await source.upsertAll(<CategoryRecord>[
       syncedRecord('local-1'),
       syncedRecord('local-2'),
@@ -141,6 +148,7 @@ void runSharedBehaviorTests(CategoryLocalSource Function() makeSource) {
   });
 
   test('deleting a missing id does nothing', () async {
+    final source = makeSource();
     await source.upsert(syncedRecord('local-1'));
 
     await source.delete('local-404');
@@ -149,6 +157,7 @@ void runSharedBehaviorTests(CategoryLocalSource Function() makeSource) {
   });
 
   test('clearAll empties the storage', () async {
+    final source = makeSource();
     await source.upsertAll(<CategoryRecord>[
       syncedRecord('local-1'),
       syncedRecord('local-2'),
@@ -160,6 +169,7 @@ void runSharedBehaviorTests(CategoryLocalSource Function() makeSource) {
   });
 
   test('getPending returns only the non-synced records', () async {
+    final source = makeSource();
     await source.upsertAll(<CategoryRecord>[
       syncedRecord('local-1'),
       const CategoryRecord(

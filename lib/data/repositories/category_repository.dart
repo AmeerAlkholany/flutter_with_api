@@ -48,9 +48,7 @@ class CategoryRepository {
     if (data is Map) {
       final nested = data['data'];
       final source = nested is Map ? nested : data;
-      return CategoryModel.fromJson(
-        Map<String, dynamic>.from(source as Map<dynamic, dynamic>),
-      );
+      return CategoryModel.fromJson(Map<String, dynamic>.from(source));
     }
     return null;
   }

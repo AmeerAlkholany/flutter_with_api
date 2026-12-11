@@ -23,7 +23,7 @@ class NetworkService extends GetxService {
     this.pollInterval = const Duration(seconds: 30),
     this.probeTimeout = const Duration(seconds: 5),
   }) : _connectivityStream = connectivityStream,
-       _probe = probe;
+       _probeFn = probe;
 
   /// How often the reachability probe runs even without connectivity events.
   final Duration pollInterval;
@@ -35,7 +35,7 @@ class NetworkService extends GetxService {
   final RxBool isOnline = true.obs;
 
   final Stream<List<ConnectivityResult>>? _connectivityStream;
-  final Future<bool> Function()? _probe;
+  final Future<bool> Function()? _probeFn;
 
   StreamSubscription<List<ConnectivityResult>>? _subscription;
   Timer? _pollTimer;
@@ -72,7 +72,7 @@ class NetworkService extends GetxService {
   }
 
   Future<bool> _performCheck() async {
-    final probe = _probe ?? _probeApiHost;
+    final probe = _probeFn ?? _probeApiHost;
     final online = await probe();
     isOnline.value = online;
     return online;

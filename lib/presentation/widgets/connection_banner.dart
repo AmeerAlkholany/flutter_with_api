@@ -28,6 +28,7 @@ class _GlobalConnectionBannerState extends State<GlobalConnectionBanner> {
   /// مدة ظهور شريط "تمت استعادة الاتصال" الأخضر قبل اختفائه.
   static const Duration _onlineNoticeDuration = Duration(seconds: 3);
 
+  Worker? _statusWorker;
   Timer? _hideTimer;
   bool _showOnlineNotice = false;
 
@@ -36,22 +37,22 @@ class _GlobalConnectionBannerState extends State<GlobalConnectionBanner> {
   @override
   void initState() {
     super.initState();
-    _network.isOnline.addListener(_handleOnlineChanged);
+    _statusWorker = ever<bool>(_network.isOnline, _handleOnlineChanged);
   }
 
   @override
   void dispose() {
-    _network.isOnline.removeListener(_handleOnlineChanged);
+    _statusWorker?.dispose();
     _hideTimer?.cancel();
     super.dispose();
   }
 
-  void _handleOnlineChanged() {
+  void _handleOnlineChanged(bool online) {
     if (!mounted) {
       return;
     }
     _hideTimer?.cancel();
-    if (_network.isOnline.value) {
+    if (online) {
       setState(() => _showOnlineNotice = true);
       _hideTimer = Timer(_onlineNoticeDuration, () {
         if (mounted) {

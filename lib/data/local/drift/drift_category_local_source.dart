@@ -13,13 +13,13 @@ class DriftCategoryLocalSource implements CategoryLocalSource {
 
   @override
   Future<List<CategoryRecord>> getAll() async {
-    final rows = await _database.select(_database.categoryTableRows).get();
+    final rows = await _database.select(_database.categoryRows).get();
     return rows.map(_toRecord).toList();
   }
 
   @override
   Future<CategoryRecord?> getById(String localId) async {
-    final query = _database.select(_database.categoryTableRows)
+    final query = _database.select(_database.categoryRows)
       ..where((row) => row.localId.equals(localId));
     final row = await query.getSingleOrNull();
     return row == null ? null : _toRecord(row);
@@ -28,7 +28,7 @@ class DriftCategoryLocalSource implements CategoryLocalSource {
   @override
   Future<void> upsert(CategoryRecord record) {
     return _database
-        .into(_database.categoryTableRows)
+        .into(_database.categoryRows)
         .insertOnConflictUpdate(_toRow(record));
   }
 
@@ -36,8 +36,8 @@ class DriftCategoryLocalSource implements CategoryLocalSource {
   Future<void> upsertAll(List<CategoryRecord> records) {
     return _database.batch((batch) {
       for (final record in records) {
-        batch.insert<CategoryTableRows, CategoryRow>(
-          _database.categoryTableRows,
+        batch.insert<CategoryRows, CategoryRow>(
+          _database.categoryRows,
           _toRow(record),
           onConflict: DoUpdate((_) => _toRow(record)),
         );
@@ -47,14 +47,20 @@ class DriftCategoryLocalSource implements CategoryLocalSource {
 
   @override
   Future<void> delete(String localId) {
-    return (_database.delete(_database.categoryTableRows)
+    return (_database.delete(_database.categoryRows)
           ..where((row) => row.localId.equals(localId)))
         .go();
   }
 
   @override
   Future<void> clearAll() {
-    return _database.delete(_database.categoryTableRows).go();
+    return _database.delete(_database.categoryRows).go();
+  }
+
+  @override
+  Future<List<CategoryRecord>> getPending() async {
+    final all = await getAll();
+    return all.where((record) => record.status.isPending).toList();
   }
 
   CategoryRecord _toRecord(CategoryRow row) {
@@ -69,8 +75,8 @@ class DriftCategoryLocalSource implements CategoryLocalSource {
     );
   }
 
-  CategoryRowCompanion _toRow(CategoryRecord record) {
-    return CategoryRowCompanion.insert(
+  CategoryRowsCompanion _toRow(CategoryRecord record) {
+    return CategoryRowsCompanion.insert(
       localId: record.localId,
       remoteId: Value(record.remoteId),
       name: record.name,

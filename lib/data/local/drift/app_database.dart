@@ -7,7 +7,7 @@ part 'app_database.g.dart';
 
 /// The drift table backing the offline category storage.
 @DataClassName('CategoryRow')
-class CategoryTableRows extends Table {
+class CategoryRows extends Table {
   /// Stable key on this device; temporary for records created offline.
   TextColumn get localId => text()();
 
@@ -34,7 +34,7 @@ class CategoryTableRows extends Table {
 }
 
 /// The drift database holding the offline category storage.
-@DriftDatabase(tables: [CategoryTableRows])
+@DriftDatabase(tables: [CategoryRows])
 class AppDatabase extends _$AppDatabase {
   /// Opens the database on the given [executor], e.g. an in-memory one in
   /// tests.
