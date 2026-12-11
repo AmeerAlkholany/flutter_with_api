@@ -36,10 +36,11 @@ jobs:
         run: flutter test
 
       - name: Check formatting
-        # Formats in place, then fails with the diff if anything changed.
+        # Formats in place, then fails with the diff of the source files if
+        # anything changed. Generated and lock files are left out of the diff.
         run: |
-          dart format $(find lib test -name '*.dart' ! -name '*.g.dart')
-          git --no-pager diff --exit-code
+          dart format lib test
+          git --no-pager diff --exit-code -- lib test
 
   build-windows:
     name: Build Windows
